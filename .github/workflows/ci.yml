@@ -1,0 +1,198 @@
+name: Retail Store DevSecOps CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      target_service:
+        description: "Microservice(s) to build and scan"
+        required: true
+        default: "all"
+        type: choice
+        options:
+          - all
+          - ui
+          - catalog
+          - cart
+          - checkout
+          - orders
+
+permissions:
+  contents: read
+  packages: write
+  id-token: write
+  security-events: write
+
+jobs:
+  detect-changes:
+    name: "Stage 0: Detect Changed Microservices"
+    runs-on: ubuntu-latest
+    outputs:
+      has_changes: ${{ steps.matrix.outputs.has_changes }}
+      services: ${{ steps.matrix.outputs.services }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Filter changed paths
+        if: github.event_name != 'workflow_dispatch'
+        id: filter
+        uses: dorny/paths-filter@0e4a8c6effa4802afeda77dc8d303f8176d7dfad # v3
+        with:
+          filters: |
+            ui:
+              - 'src/ui/**'
+              - 'src/misc/style/java/**'
+              - 'src/recommendations/openapi.yml'
+              - 'src/*/openapi.yml'
+              - '.github/workflows/**'
+            catalog:
+              - 'src/catalog/**'
+              - '.github/workflows/**'
+            cart:
+              - 'src/cart/**'
+              - 'src/misc/style/java/**'
+              - '.github/workflows/**'
+            checkout:
+              - 'src/checkout/**'
+              - '.github/workflows/**'
+            orders:
+              - 'src/orders/**'
+              - 'src/misc/style/java/**'
+              - '.github/workflows/**'
+
+      - name: Build dynamic service matrix
+        id: matrix
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          DISPATCH_TARGET: ${{ inputs.target_service }}
+          CHANGED_FILES: ${{ steps.filter.outputs.changes }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            if [ "$DISPATCH_TARGET" = "all" ]; then
+              SERVICES='["ui","catalog","cart","checkout","orders"]'
+            else
+              SERVICES="[\"$DISPATCH_TARGET\"]"
+            fi
+          else
+            SERVICES="$CHANGED_FILES"
+          fi
+
+          COUNT=$(echo "$SERVICES" | jq 'length')
+          echo "Detected $COUNT affected service(s): $SERVICES"
+          echo "services=$SERVICES" >> "$GITHUB_OUTPUT"
+          if [ "$COUNT" -gt 0 ]; then
+            echo "has_changes=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_changes=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  test-and-sonar:
+    name: "Stages 1-2: Test & Sonar (${{ matrix.service }})"
+    needs: detect-changes
+    if: needs.detect-changes.outputs.has_changes == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        service: ${{ fromJson(needs.detect-changes.outputs.services) }}
+    uses: ./.github/workflows/_service-test-sonar.yml
+    with:
+      service: ${{ matrix.service }}
+    secrets: inherit
+
+  build-scan-push:
+    name: "Stages 3-5a: Trivy, Build & Push (${{ matrix.service }})"
+    needs: [detect-changes, test-and-sonar]
+    if: needs.detect-changes.outputs.has_changes == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        service: ${{ fromJson(needs.detect-changes.outputs.services) }}
+    uses: ./.github/workflows/_service-build-scan-push.yml
+    with:
+      service: ${{ matrix.service }}
+      push_images: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+      aws_ecr_role_arn: ${{ vars.AWS_APP_ECR_ROLE_ARN || '' }}
+      aws_region: ${{ vars.AWS_REGION || 'eu-west-1' }}
+    secrets: inherit
+
+  update-gitops:
+    name: "Stage 5b: Promote Immutable Digest to GitOps Repo"
+    needs: [detect-changes, build-scan-push]
+    if: >-
+      needs.detect-changes.outputs.has_changes == 'true' &&
+      github.event_name != 'pull_request' &&
+      github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: gitops-dev-promotion
+      cancel-in-progress: false
+    steps:
+      - name: Check GITOPS_TOKEN availability
+        id: check_token
+        env:
+          GITOPS_TOKEN: ${{ secrets.GITOPS_TOKEN }}
+        run: |
+          if [ -z "$GITOPS_TOKEN" ]; then
+            echo "::warning::GITOPS_TOKEN secret is not configured yet. Skipping automatic GitOps repo push until fine-grained PAT is added."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Download built image metadata artifacts
+        if: steps.check_token.outputs.enabled == 'true'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: image-meta-*
+          path: image-meta
+          merge-multiple: true
+
+      - name: Checkout retail-store-gitops repository
+        if: steps.check_token.outputs.enabled == 'true'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: retail-store-devsecops/retail-store-gitops
+          token: ${{ secrets.GITOPS_TOKEN }}
+          ref: main
+          path: gitops
+
+      - name: Update Helm values with immutable tag & digest and push
+        if: steps.check_token.outputs.enabled == 'true'
+        run: |
+          set -euo pipefail
+          cd gitops
+
+          UPDATED_SERVICES=""
+          for meta in ../image-meta/*.json; do
+            SERVICE=$(jq -r '.service' "$meta")
+            REPO=$(jq -r '.repository' "$meta")
+            TAG=$(jq -r '.tag' "$meta")
+            DIGEST=$(jq -r '.digest' "$meta")
+
+            VALUES_FILE="environments/dev/${SERVICE}-values.yaml"
+            echo "Updating $VALUES_FILE -> ${REPO}:${TAG}@${DIGEST}"
+
+            REPO="$REPO" TAG="$TAG" DIGEST="$DIGEST" yq -i '
+              .image.repository = strenv(REPO) |
+              .image.tag = strenv(TAG) |
+              .image.digest = strenv(DIGEST)
+            ' "$VALUES_FILE"
+
+            UPDATED_SERVICES="${UPDATED_SERVICES} ${SERVICE}"
+          done
+
+          git config user.name "retail-store-ci[bot]"
+          git config user.email "retail-store-ci[bot]@users.noreply.github.com"
+
+          if git diff --quiet; then
+            echo "No image changes detected in GitOps manifests."
+          else
+            SHORT_SHA="${GITHUB_SHA::7}"
+            git add environments/dev/
+            git commit -m "chore(gitops): promote${UPDATED_SERVICES} to sha-${SHORT_SHA}"
+            git push origin main
+          fi

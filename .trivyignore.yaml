@@ -1,0 +1,15 @@
+# Documented Trivy Application Vulnerability Exceptions (Pass 2 Blocking Gate Only)
+# Note: Pass 1 still logs & uploads 100% of these findings to GitHub Code Scanning (SARIF) for tracking!
+vulnerabilities:
+  # Spring Framework 6.2.x (Spring Boot 3.5.x) has no 6.x OSS backport; Fixed Version 7.0.9 requires
+  # a breaking major migration to Spring Boot 4.x. None of our services use XsltView, SSE View rendering,
+  # or WebFlux Functional Router predicates. Time-boxed for the Spring Boot 4 upgrade sprint.
+  - id: CVE-2026-47884
+    expired_at: 2027-03-01
+    statement: "Not affected (XsltView unused); requires Spring Boot 3 -> 4 major framework migration."
+  - id: CVE-2026-47890
+    expired_at: 2027-03-01
+    statement: "Not affected (SSE view rendering unused); requires Spring Boot 3 -> 4 major framework migration."
+  - id: CVE-2026-47892
+    expired_at: 2027-03-01
+    statement: "Not affected (WebFlux Functional Endpoints unused); requires Spring Boot 3 -> 4 major framework migration."

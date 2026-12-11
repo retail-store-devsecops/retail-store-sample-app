@@ -2,7 +2,7 @@ FROM node:20-alpine AS build
 WORKDIR /usr/src/app
 COPY --chown=node:node package*.json ./
 COPY --chown=node:node . .
-RUN yarn install --frozen-lockfile
+RUN yarn install --immutable
 RUN yarn build
 # Prune devDependencies so that only what is required at runtime is copied
 # into the final image.

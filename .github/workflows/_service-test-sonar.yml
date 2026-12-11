@@ -1,0 +1,100 @@
+name: "Reusable: Service Lint, Unit Tests & SonarCloud"
+
+on:
+  workflow_call:
+    inputs:
+      service:
+        description: "Microservice name (ui, catalog, cart, checkout, orders)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  unit-test-and-sonar:
+    name: "Test & SonarCloud (${{ inputs.service }})"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository (full depth for accurate SonarCloud blame)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+
+      # ── Java 21 Services: ui, cart, orders ──────────────────────────────────
+      - name: Setup Java 21 (Temurin) + Maven Cache
+        if: contains(fromJson('["ui","cart","orders"]'), inputs.service)
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Run Checkstyle, Unit Tests & JaCoCo XML Coverage (Java)
+        if: contains(fromJson('["ui","cart","orders"]'), inputs.service)
+        working-directory: src/${{ inputs.service }}
+        run: ./mvnw --no-transfer-progress -B checkstyle:checkstyle test jacoco:report -DexcludedGroups=integration
+
+      # ── Go Service: catalog ─────────────────────────────────────────────────
+      - name: Setup Go (version from go.mod)
+        if: inputs.service == 'catalog'
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version-file: src/catalog/go.mod
+          cache-dependency-path: src/catalog/go.sum
+
+      - name: Run gofmt, go vet & Tests with Coverage (Go)
+        if: inputs.service == 'catalog'
+        working-directory: src/catalog
+        run: |
+          UNFORMATTED=$(gofmt -l .)
+          if [ -n "$UNFORMATTED" ]; then
+            echo "::error::Unformatted Go files detected:"
+            echo "$UNFORMATTED"
+            exit 1
+          fi
+          go vet ./...
+          go test -v -coverpkg=./... -coverprofile=coverage.out ./...
+
+      # ── Node.js / TypeScript Service: checkout ──────────────────────────────
+      - name: Setup Node.js 20 & Enable Corepack Yarn
+        if: inputs.service == 'checkout'
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "20"
+
+      - name: Install, Lint, Build & Run Jest Coverage (Node/TS)
+        if: inputs.service == 'checkout'
+        working-directory: src/checkout
+        env:
+          COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+        run: |
+          corepack enable
+          yarn install --immutable
+          yarn lint
+          yarn build
+          yarn test:cov
+
+      # ── Stage 2: SonarCloud SAST & Quality Gate ─────────────────────────────
+      - name: Check SONAR_TOKEN secret availability
+        id: check_sonar
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          if [ -z "$SONAR_TOKEN" ]; then
+            echo "::warning::SONAR_TOKEN secret is not set yet. Skipping SonarCloud scan until token from sonarcloud.io is added to repository/org secrets."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: SonarCloud Code Analysis & Quality Gate
+        if: steps.check_sonar.outputs.enabled == 'true'
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        with:
+          projectBaseDir: src/${{ inputs.service }}
+          args: >
+            -Dsonar.host.url=https://sonarcloud.io
+            -Dsonar.qualitygate.wait=true

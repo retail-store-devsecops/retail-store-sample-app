@@ -1,0 +1,220 @@
+name: "Reusable: Trivy Security Gates, Docker Build & Registry Push"
+
+on:
+  workflow_call:
+    inputs:
+      service:
+        description: "Microservice name (ui, catalog, cart, checkout, orders)"
+        required: true
+        type: string
+      push_images:
+        description: "Whether to push verified images to container registries (true on main)"
+        required: true
+        type: boolean
+      aws_ecr_role_arn:
+        description: "Optional AWS OIDC IAM Role ARN for ECR push (falls back to GHCR when empty)"
+        required: false
+        default: ""
+        type: string
+      aws_region:
+        description: "AWS region for Amazon ECR"
+        required: false
+        default: "eu-west-1"
+        type: string
+
+permissions:
+  contents: read
+  packages: write
+  id-token: write
+  security-events: write
+
+jobs:
+  trivy-build-and-push:
+    name: "Trivy, Build & Push (${{ inputs.service }})"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      # Warm ~/.m2 from GHA Maven cache so Trivy POM resolution never hits Maven Central 429 rate-limits
+      - name: Restore Maven Cache for Trivy POM Resolution (Java Services)
+        if: contains(fromJson('["ui","cart","orders"]'), inputs.service)
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Populate local Maven repository for Trivy (Java Services)
+        if: contains(fromJson('["ui","cart","orders"]'), inputs.service)
+        working-directory: src/${{ inputs.service }}
+        run: ./mvnw --no-transfer-progress -B dependency:go-offline -q
+
+      # ════════════════════════════════════════════════════════════════════════
+      # STAGE 3: Trivy Filesystem & Secret Scan (Shift-Left Dependency & Secret Gate)
+      # ════════════════════════════════════════════════════════════════════════
+      - name: "Trivy FS Pass 1: Log & Track All Findings (Unfixed + LOW..CRITICAL -> SARIF)"
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: src/${{ inputs.service }}
+          scanners: vuln,secret,misconfig
+          ignore-unfixed: false
+          severity: LOW,MEDIUM,HIGH,CRITICAL
+          format: sarif
+          output: trivy-fs-${{ inputs.service }}.sarif
+          exit-code: "0"
+
+      - name: Upload Trivy FS SARIF to GitHub Code Scanning
+        if: always()
+        continue-on-error: true
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4
+        with:
+          sarif_file: trivy-fs-${{ inputs.service }}.sarif
+          category: trivy-fs-${{ inputs.service }}
+
+      - name: "Trivy FS Pass 2 (HARD GATE): Block Fixable HIGH/CRITICAL CVEs & Hardcoded Secrets"
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: src/${{ inputs.service }}
+          trivyignores: .trivyignore.yaml
+          scanners: vuln,secret
+          ignore-unfixed: true
+          severity: HIGH,CRITICAL
+          format: table
+          exit-code: "1"
+
+      # ════════════════════════════════════════════════════════════════════════
+      # STAGE 4a: Multi-Stage Docker Buildx (Local Load Before Registry Push)
+      # ════════════════════════════════════════════════════════════════════════
+      - name: Compute immutable image tag
+        id: meta
+        run: |
+          SHORT_SHA="${GITHUB_SHA::7}"
+          echo "tag=sha-${SHORT_SHA}" >> "$GITHUB_OUTPUT"
+          echo "local_image=retail-store/${{ inputs.service }}:sha-${SHORT_SHA}" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+
+      - name: Build container image locally (with GitHub Actions Layer Cache)
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: src/${{ inputs.service }}
+          load: true
+          push: false
+          tags: ${{ steps.meta.outputs.local_image }}
+          cache-from: type=gha,scope=${{ inputs.service }}
+          cache-to: type=gha,mode=max,scope=${{ inputs.service }}
+
+      # ════════════════════════════════════════════════════════════════════════
+      # STAGE 4b: Pre-Push Trivy Container Image Security Gate
+      # ════════════════════════════════════════════════════════════════════════
+      - name: "Trivy Image Pass 1: Log & Track All Image Findings (Unfixed + LOW..CRITICAL -> SARIF)"
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: image
+          image-ref: ${{ steps.meta.outputs.local_image }}
+          scanners: vuln,secret
+          ignore-unfixed: false
+          severity: LOW,MEDIUM,HIGH,CRITICAL
+          format: sarif
+          output: trivy-image-${{ inputs.service }}.sarif
+          exit-code: "0"
+
+      - name: Upload Trivy Image SARIF to GitHub Code Scanning
+        if: always()
+        continue-on-error: true
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4
+        with:
+          sarif_file: trivy-image-${{ inputs.service }}.sarif
+          category: trivy-image-${{ inputs.service }}
+
+      - name: "Trivy Image Pass 2 (HARD GATE): Block Fixable HIGH/CRITICAL CVEs & Secrets Before Push"
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: image
+          image-ref: ${{ steps.meta.outputs.local_image }}
+          trivyignores: .trivyignore.yaml
+          scanners: vuln,secret
+          ignore-unfixed: true
+          severity: HIGH,CRITICAL
+          format: table
+          exit-code: "1"
+
+      # ════════════════════════════════════════════════════════════════════════
+      # STAGE 5a: Push Verified Immutable Image to GHCR (& Amazon ECR when OIDC active)
+      # ════════════════════════════════════════════════════════════════════════
+      - name: Login to GitHub Container Registry (GHCR)
+        if: inputs.push_images
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Configure AWS Credentials via Keyless OIDC (when ECR enabled)
+        if: inputs.push_images && inputs.aws_ecr_role_arn != ''
+        uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4
+        with:
+          role-to-assume: ${{ inputs.aws_ecr_role_arn }}
+          aws-region: ${{ inputs.aws_region }}
+
+      - name: Login to Amazon ECR
+        if: inputs.push_images && inputs.aws_ecr_role_arn != ''
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@4e2d8e39d7a39068ab482ed3757ebcfbe06f5e47 # v2
+
+      - name: Determine target registry & push immutable image
+        if: inputs.push_images
+        id: push_target
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          GH_OWNER: ${{ github.repository_owner }}
+          SERVICE: ${{ inputs.service }}
+        run: |
+          OWNER_LOWER=$(echo "$GH_OWNER" | tr '[:upper:]' '[:lower:]')
+          GHCR_REPO="ghcr.io/${OWNER_LOWER}/retail-store-${SERVICE}"
+
+          if [ -n "$ECR_REGISTRY" ]; then
+            PRIMARY_REPO="${ECR_REGISTRY}/retail-store/${SERVICE}"
+            TAGS="${PRIMARY_REPO}:${{ steps.meta.outputs.tag }},${GHCR_REPO}:${{ steps.meta.outputs.tag }}"
+          else
+            PRIMARY_REPO="${GHCR_REPO}"
+            TAGS="${GHCR_REPO}:${{ steps.meta.outputs.tag }}"
+          fi
+
+          echo "primary_repo=${PRIMARY_REPO}" >> "$GITHUB_OUTPUT"
+          echo "tags=${TAGS}" >> "$GITHUB_OUTPUT"
+
+      - name: Push verified container image & capture OCI sha256 digest
+        if: inputs.push_images
+        id: push_image
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: src/${{ inputs.service }}
+          push: true
+          tags: ${{ steps.push_target.outputs.tags }}
+          cache-from: type=gha,scope=${{ inputs.service }}
+
+      - name: Export immutable image metadata for GitOps promotion
+        if: inputs.push_images
+        run: |
+          mkdir -p image-meta
+          jq -n \
+            --arg service "${{ inputs.service }}" \
+            --arg repository "${{ steps.push_target.outputs.primary_repo }}" \
+            --arg tag "${{ steps.meta.outputs.tag }}" \
+            --arg digest "${{ steps.push_image.outputs.digest }}" \
+            '{service: $service, repository: $repository, tag: $tag, digest: $digest}' \
+            > "image-meta/${{ inputs.service }}.json"
+          cat "image-meta/${{ inputs.service }}.json"
+
+      - name: Upload image metadata artifact
+        if: inputs.push_images
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: image-meta-${{ inputs.service }}
+          path: image-meta/${{ inputs.service }}.json
+          retention-days: 1
