@@ -45,9 +45,7 @@
       "options": {
         "command": "./mvnw spring-boot:run"
       }
-    },
-    "manifest": {},
-    "helm": {}
+    }
   },
-  "tags": ["service", "chart"]
+  "tags": ["service"]
 }

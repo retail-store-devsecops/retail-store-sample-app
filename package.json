@@ -1,8 +1,8 @@
 {
-  "name": "store",
-  "version": "0.0.1",
+  "name": "retail-store-sample-app",
+  "version": "1.0.0",
   "main": "index.js",
-  "repository": "https://github.com/aws-containers/retail-store-sample-app.git",
+  "repository": "https://github.com/retail-store-devsecops/retail-store-sample-app.git",
   "license": "MIT",
   "private": true,
   "nx": {},
@@ -11,9 +11,6 @@
     "compose:down": "docker compose --project-directory src/app down",
     "prepare": "lefthook install"
   },
-  "workspaces": [
-    "oss/attribution"
-  ],
   "devDependencies": {
     "@nx-extensions/helm": "^1.0.0",
     "@nx-go/nx-go": "^3.3.1",

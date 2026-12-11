@@ -9,13 +9,6 @@ pre-commit:
       glob: "*.go"
       run: gofmt -w {staged_files}
       stage_fixed: true
-    terraform-fmt:
-      glob: "*.tf"
-      run: terraform fmt {staged_files}
-      stage_fixed: true
-    tflint:
-      glob: "*.tf"
-      run: tflint
     nx-samples:
       glob: "samples/**/*"
       run: yarn nx run-many -t update-samples --projects=tag:sample
@@ -34,9 +27,3 @@ pre-commit-ci:
       run: |
         unformatted=$(gofmt -l {all_files})
         [ -z "$unformatted" ] || { echo "Unformatted Go files:\n$unformatted"; exit 1; }
-    terraform-fmt:
-      glob: "*.tf"
-      run: terraform fmt -check {all_files}
-    tflint:
-      glob: "*.tf"
-      run: tflint

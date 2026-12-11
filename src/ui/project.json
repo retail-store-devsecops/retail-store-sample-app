@@ -46,8 +46,6 @@
         "command": "./mvnw spring-boot:run"
       }
     },
-    "manifest": {},
-    "helm": {},
     "compose:up": {
       "executor": "nx:run-commands",
       "options": {
@@ -70,5 +68,5 @@
       }
     }
   },
-  "tags": ["service", "chart", "sample"]
+  "tags": ["service", "sample"]
 }

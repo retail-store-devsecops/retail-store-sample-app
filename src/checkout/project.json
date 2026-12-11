@@ -26,9 +26,7 @@
       "options": {
         "command": "yarn lint"
       }
-    },
-    "manifest": {},
-    "helm": {}
+    }
   },
-  "tags": ["service", "chart"]
+  "tags": ["service"]
 }
