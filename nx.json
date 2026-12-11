@@ -8,8 +8,7 @@
         "defaultEngine": "docker",
         "registry": "public.ecr.aws"
       }
-    },
-    "@nx-go/nx-go"
+    }
   ],
   "targetDefaults": {
     "build": {
@@ -59,7 +58,6 @@
     }
   },
   "namedInputs": {
-    "sharedGlobals": ["{workspaceRoot}/go.work"],
     "default": ["{projectRoot}/**/*"],
     "production": ["default", "!{projectRoot}/src/test/**/*"]
   }

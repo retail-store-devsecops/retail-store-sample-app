@@ -1438,41 +1438,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@nx-extensions/core@npm:1.0.0":
-  version: 1.0.0
-  resolution: "@nx-extensions/core@npm:1.0.0"
-  dependencies:
-    "@actions/exec": "npm:^1.1.1"
-    "@nx/devkit": "npm:^20.0.0"
-    prettier: "npm:^3.0.0"
-    tslib: "npm:^2.3.0"
-  checksum: 10c0/b78eeb8d89759e71edba637148faa01215d202d7af54530fd338522294bf9d797be60cbe299b2587b98fde11b0d7242a9203f5fc05d293578c61fb640f64ff1f
-  languageName: node
-  linkType: hard
-
-"@nx-extensions/helm@npm:^1.0.0":
-  version: 1.0.0
-  resolution: "@nx-extensions/helm@npm:1.0.0"
-  dependencies:
-    "@nx-extensions/core": "npm:1.0.0"
-    js-yaml: "npm:^4.1.0"
-    tslib: "npm:^2.3.0"
-  peerDependencies:
-    "@nx/devkit": ^19.6.4 || ^20.0.0
-  checksum: 10c0/e34071b0b2d0578869d32a6b92fa85873d8335af8a311b33e448aff00714cfe362f30f4c2811d4fb97829d9abd3ceb3e42c6f8b82b6c274f227a9134cc91ffd2
-  languageName: node
-  linkType: hard
-
-"@nx-go/nx-go@npm:^3.3.1":
-  version: 3.3.1
-  resolution: "@nx-go/nx-go@npm:3.3.1"
-  dependencies:
-    "@nx/devkit": "npm:>= 17 < 21"
-    tslib: "npm:^2.3.0"
-  checksum: 10c0/7660162dff0ea8b636692d27c6fda9371f6b5f6f45084227ee518fe63941f570fb8ad42e84b403cd0261116af32a987c1195272b9dd684ec4c73044718a646f8
-  languageName: node
-  linkType: hard
-
 "@nx-tools/ci-context@npm:6.8.2":
   version: 6.8.2
   resolution: "@nx-tools/ci-context@npm:6.8.2"
@@ -1557,24 +1522,6 @@ __metadata:
   peerDependencies:
     nx: ">= 19 <= 21"
   checksum: 10c0/9b91ac41d9c303e26ca1812913851233f2cfc17e71f68196a249ae55cf5866d85932b29c92c99e0865c68715bda1ec7e29330e07cebc4b78aab168af79d8c47a
-  languageName: node
-  linkType: hard
-
-"@nx/devkit@npm:>= 17 < 21, @nx/devkit@npm:^20.0.0":
-  version: 20.3.2
-  resolution: "@nx/devkit@npm:20.3.2"
-  dependencies:
-    ejs: "npm:^3.1.7"
-    enquirer: "npm:~2.3.6"
-    ignore: "npm:^5.0.4"
-    minimatch: "npm:9.0.3"
-    semver: "npm:^7.5.3"
-    tmp: "npm:~0.2.1"
-    tslib: "npm:^2.3.0"
-    yargs-parser: "npm:21.1.1"
-  peerDependencies:
-    nx: ">= 19 <= 21"
-  checksum: 10c0/0c59aaea2c6b45712c28186b95792ae2530f928025aa7cea7d0175f9e0532ad3feeaa85b84d23e35378182c689819baa47daeb76ee4d26d823c926421830afd4
   languageName: node
   linkType: hard
 
@@ -1878,53 +1825,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@types/fs-extra@npm:^11.0.1":
-  version: 11.0.4
-  resolution: "@types/fs-extra@npm:11.0.4"
-  dependencies:
-    "@types/jsonfile": "npm:*"
-    "@types/node": "npm:*"
-  checksum: 10c0/9e34f9b24ea464f3c0b18c3f8a82aefc36dc524cc720fc2b886e5465abc66486ff4e439ea3fb2c0acebf91f6d3f74e514f9983b1f02d4243706bdbb7511796ad
-  languageName: node
-  linkType: hard
-
-"@types/jsonfile@npm:*":
-  version: 6.1.4
-  resolution: "@types/jsonfile@npm:6.1.4"
-  dependencies:
-    "@types/node": "npm:*"
-  checksum: 10c0/b12d068b021e4078f6ac4441353965769be87acf15326173e2aea9f3bf8ead41bd0ad29421df5bbeb0123ec3fc02eb0a734481d52903704a1454a1845896b9eb
-  languageName: node
-  linkType: hard
-
-"@types/node-fetch@npm:^2.6.3":
-  version: 2.6.13
-  resolution: "@types/node-fetch@npm:2.6.13"
-  dependencies:
-    "@types/node": "npm:*"
-    form-data: "npm:^4.0.4"
-  checksum: 10c0/6313c89f62c50bd0513a6839cdff0a06727ac5495ccbb2eeda51bb2bbbc4f3c0a76c0393a491b7610af703d3d2deb6cf60e37e59c81ceeca803ffde745dbf309
-  languageName: node
-  linkType: hard
-
-"@types/node@npm:*":
-  version: 22.13.5
-  resolution: "@types/node@npm:22.13.5"
-  dependencies:
-    undici-types: "npm:~6.20.0"
-  checksum: 10c0/a2e7ed7bb0690e439004779baedeb05159c5cc41ef6d81c7a6ebea5303fde4033669e1c0e41ff7453b45fd2fea8dbd55fddfcd052950c7fcae3167c970bca725
-  languageName: node
-  linkType: hard
-
-"@types/node@npm:^20.1.0":
-  version: 20.19.13
-  resolution: "@types/node@npm:20.19.13"
-  dependencies:
-    undici-types: "npm:~6.21.0"
-  checksum: 10c0/25fba13d50c4f18ac56a50d4491502e7d095f09e44c17c0c6887aa5e4e6122e961e92fc3b682ed8c053ab87a05ce10f501345d23d96fdfba8002ecce6c8ced51
-  languageName: node
-  linkType: hard
-
 "@types/parse-json@npm:^4.0.0":
   version: 4.0.2
   resolution: "@types/parse-json@npm:4.0.2"
@@ -2172,21 +2072,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"attribution-js@workspace:oss/attribution":
-  version: 0.0.0-use.local
-  resolution: "attribution-js@workspace:oss/attribution"
-  dependencies:
-    "@types/fs-extra": "npm:^11.0.1"
-    "@types/node": "npm:^20.1.0"
-    "@types/node-fetch": "npm:^2.6.3"
-    axios: "npm:^1.15.0"
-    fs-extra: "npm:^11.1.1"
-    handlebars: "npm:^4.7.9"
-    typescript: "npm:^5.0.4"
-  languageName: unknown
-  linkType: soft
-
-"axios@npm:^1.15.0, axios@npm:^1.8.3":
+"axios@npm:^1.8.3":
   version: 1.15.2
   resolution: "axios@npm:1.15.2"
   dependencies:
@@ -2866,7 +2752,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"form-data@npm:^4.0.4, form-data@npm:^4.0.5":
+"form-data@npm:^4.0.5":
   version: 4.0.6
   resolution: "form-data@npm:4.0.6"
   dependencies:
@@ -2892,17 +2778,6 @@ __metadata:
   version: 1.0.0
   resolution: "fs-constants@npm:1.0.0"
   checksum: 10c0/a0cde99085f0872f4d244e83e03a46aa387b74f5a5af750896c6b05e9077fac00e9932fdf5aef84f2f16634cd473c63037d7a512576da7d5c2b9163d1909f3a8
-  languageName: node
-  linkType: hard
-
-"fs-extra@npm:^11.1.1":
-  version: 11.3.0
-  resolution: "fs-extra@npm:11.3.0"
-  dependencies:
-    graceful-fs: "npm:^4.2.0"
-    jsonfile: "npm:^6.0.1"
-    universalify: "npm:^2.0.0"
-  checksum: 10c0/5f95e996186ff45463059feb115a22fb048bdaf7e487ecee8a8646c78ed8fdca63630e3077d4c16ce677051f5e60d3355a06f3cd61f3ca43f48cc58822a44d0a
   languageName: node
   linkType: hard
 
@@ -2971,13 +2846,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"graceful-fs@npm:^4.1.6, graceful-fs@npm:^4.2.0":
-  version: 4.2.11
-  resolution: "graceful-fs@npm:4.2.11"
-  checksum: 10c0/386d011a553e02bc594ac2ca0bd6d9e4c22d7fa8cfbfc448a6d148c59ea881b092db9dbe3547ae4b88e55f1b01f7c4a2ecc53b310c042793e63aa44cf6c257f2
-  languageName: node
-  linkType: hard
-
 "graphemer@npm:^1.4.0":
   version: 1.4.0
   resolution: "graphemer@npm:1.4.0"
@@ -2985,7 +2853,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"handlebars@npm:^4.7.8, handlebars@npm:^4.7.9":
+"handlebars@npm:^4.7.8":
   version: 4.7.9
   resolution: "handlebars@npm:4.7.9"
   dependencies:
@@ -3232,17 +3100,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"js-yaml@npm:^4.1.0":
-  version: 4.1.0
-  resolution: "js-yaml@npm:4.1.0"
-  dependencies:
-    argparse: "npm:^2.0.1"
-  bin:
-    js-yaml: bin/js-yaml.js
-  checksum: 10c0/184a24b4eaacfce40ad9074c64fd42ac83cf74d8c8cd137718d456ced75051229e5061b8633c3366b8aada17945a7a356b337828c19da92b51ae62126575018f
-  languageName: node
-  linkType: hard
-
 "jsesc@npm:^3.0.2":
   version: 3.1.0
   resolution: "jsesc@npm:3.1.0"
@@ -3281,19 +3138,6 @@ __metadata:
   version: 3.2.0
   resolution: "jsonc-parser@npm:3.2.0"
   checksum: 10c0/5a12d4d04dad381852476872a29dcee03a57439574e4181d91dca71904fcdcc5e8e4706c0a68a2c61ad9810e1e1c5806b5100d52d3e727b78f5cdc595401045b
-  languageName: node
-  linkType: hard
-
-"jsonfile@npm:^6.0.1":
-  version: 6.1.0
-  resolution: "jsonfile@npm:6.1.0"
-  dependencies:
-    graceful-fs: "npm:^4.1.6"
-    universalify: "npm:^2.0.0"
-  dependenciesMeta:
-    graceful-fs:
-      optional: true
-  checksum: 10c0/4f95b5e8a5622b1e9e8f33c96b7ef3158122f595998114d1e7f03985649ea99cb3cd99ce1ed1831ae94c8c8543ab45ebd044207612f31a56fd08462140e46865
   languageName: node
   linkType: hard
 
@@ -3834,7 +3678,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"prettier@npm:^3.0.0, prettier@npm:^3.3.2":
+"prettier@npm:^3.3.2":
   version: 3.6.2
   resolution: "prettier@npm:3.6.2"
   bin:
@@ -4012,6 +3856,25 @@ __metadata:
   languageName: node
   linkType: hard
 
+"retail-store-sample-app@workspace:.":
+  version: 0.0.0-use.local
+  resolution: "retail-store-sample-app@workspace:."
+  dependencies:
+    "@nx-tools/nx-container": "npm:^6.2.0"
+    "@nx/devkit": "npm:20.8.2"
+    "@nx/js": "npm:^20.3.1"
+    "@prettier/plugin-xml": "npm:^3.4.1"
+    "@swc/helpers": "npm:^0.5.15"
+    dotenv: "npm:^16.4.7"
+    lefthook: "npm:^2.1.6"
+    nx: "npm:20.8.2"
+    prettier: "npm:^3.3.2"
+    prettier-plugin-java: "npm:2.8.1"
+    tslib: "npm:^2.8.1"
+    typescript-eslint: "npm:^8.20.0"
+  languageName: unknown
+  linkType: soft
+
 "reusify@npm:^1.0.4":
   version: 1.1.0
   resolution: "reusify@npm:1.1.0"
@@ -4083,27 +3946,6 @@ __metadata:
   checksum: 10c0/ecadcfe4c771890140da5023d43e190b7566d9cf8b2d238600f31bec0fc653f328da4450eb04bd59a431771a8e9cc0e118f0aa3974b683a4981b4e07abc2a5bb
   languageName: node
   linkType: hard
-
-"store@workspace:.":
-  version: 0.0.0-use.local
-  resolution: "store@workspace:."
-  dependencies:
-    "@nx-extensions/helm": "npm:^1.0.0"
-    "@nx-go/nx-go": "npm:^3.3.1"
-    "@nx-tools/nx-container": "npm:^6.2.0"
-    "@nx/devkit": "npm:20.8.2"
-    "@nx/js": "npm:^20.3.1"
-    "@prettier/plugin-xml": "npm:^3.4.1"
-    "@swc/helpers": "npm:^0.5.15"
-    dotenv: "npm:^16.4.7"
-    lefthook: "npm:^2.1.6"
-    nx: "npm:20.8.2"
-    prettier: "npm:^3.3.2"
-    prettier-plugin-java: "npm:2.8.1"
-    tslib: "npm:^2.8.1"
-    typescript-eslint: "npm:^8.20.0"
-  languageName: unknown
-  linkType: soft
 
 "string-width@npm:^4.1.0, string-width@npm:^4.2.0, string-width@npm:^4.2.3":
   version: 4.2.3
@@ -4244,46 +4086,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"typescript@npm:^5.0.4":
-  version: 5.8.3
-  resolution: "typescript@npm:5.8.3"
-  bin:
-    tsc: bin/tsc
-    tsserver: bin/tsserver
-  checksum: 10c0/5f8bb01196e542e64d44db3d16ee0e4063ce4f3e3966df6005f2588e86d91c03e1fb131c2581baf0fb65ee79669eea6e161cd448178986587e9f6844446dbb48
-  languageName: node
-  linkType: hard
-
-"typescript@patch:typescript@npm%3A^5.0.4#optional!builtin<compat/typescript>":
-  version: 5.8.3
-  resolution: "typescript@patch:typescript@npm%3A5.8.3#optional!builtin<compat/typescript>::version=5.8.3&hash=5786d5"
-  bin:
-    tsc: bin/tsc
-    tsserver: bin/tsserver
-  checksum: 10c0/39117e346ff8ebd87ae1510b3a77d5d92dae5a89bde588c747d25da5c146603a99c8ee588c7ef80faaf123d89ed46f6dbd918d534d641083177d5fac38b8a1cb
-  languageName: node
-  linkType: hard
-
 "uglify-js@npm:^3.1.4":
   version: 3.19.3
   resolution: "uglify-js@npm:3.19.3"
   bin:
     uglifyjs: bin/uglifyjs
   checksum: 10c0/83b0a90eca35f778e07cad9622b80c448b6aad457c9ff8e568afed978212b42930a95f9e1be943a1ffa4258a3340fbb899f41461131c05bb1d0a9c303aed8479
-  languageName: node
-  linkType: hard
-
-"undici-types@npm:~6.20.0":
-  version: 6.20.0
-  resolution: "undici-types@npm:6.20.0"
-  checksum: 10c0/68e659a98898d6a836a9a59e6adf14a5d799707f5ea629433e025ac90d239f75e408e2e5ff086afc3cace26f8b26ee52155293564593fbb4a2f666af57fc59bf
-  languageName: node
-  linkType: hard
-
-"undici-types@npm:~6.21.0":
-  version: 6.21.0
-  resolution: "undici-types@npm:6.21.0"
-  checksum: 10c0/c01ed51829b10aa72fc3ce64b747f8e74ae9b60eafa19a7b46ef624403508a54c526ffab06a14a26b3120d055e1104d7abe7c9017e83ced038ea5cf52f8d5e04
   languageName: node
   linkType: hard
 
@@ -4331,13 +4139,6 @@ __metadata:
   version: 6.0.1
   resolution: "universal-user-agent@npm:6.0.1"
   checksum: 10c0/5c9c46ffe19a975e11e6443640ed4c9e0ce48fcc7203325757a8414ac49940ebb0f4667f2b1fa561489d1eb22cb2d05a0f7c82ec20c5cba42e58e188fb19b187
-  languageName: node
-  linkType: hard
-
-"universalify@npm:^2.0.0":
-  version: 2.0.1
-  resolution: "universalify@npm:2.0.1"
-  checksum: 10c0/73e8ee3809041ca8b818efb141801a1004e3fc0002727f1531f4de613ea281b494a40909596dae4a042a4fb6cd385af5d4db2e137b1362e0e91384b828effd3a
   languageName: node
   linkType: hard
 
