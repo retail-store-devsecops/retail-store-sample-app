@@ -131,16 +131,21 @@ jobs:
       group: gitops-dev-promotion
       cancel-in-progress: false
     steps:
-      - name: Check GITOPS_TOKEN availability
+      - name: Check GitOps credentials availability
         id: check_token
         env:
           GITOPS_TOKEN: ${{ secrets.GITOPS_TOKEN }}
+          GITOPS_SSH_KEY: ${{ secrets.GITOPS_SSH_KEY }}
         run: |
-          if [ -z "$GITOPS_TOKEN" ]; then
-            echo "::warning::GITOPS_TOKEN secret is not configured yet. Skipping automatic GitOps repo push until fine-grained PAT is added."
-            echo "enabled=false" >> "$GITHUB_OUTPUT"
-          else
+          if [ -n "$GITOPS_SSH_KEY" ]; then
             echo "enabled=true" >> "$GITHUB_OUTPUT"
+            echo "mode=ssh" >> "$GITHUB_OUTPUT"
+          elif [ -n "$GITOPS_TOKEN" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+            echo "mode=token" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Neither GITOPS_SSH_KEY nor GITOPS_TOKEN is configured yet. Skipping automatic GitOps repo push."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Download built image metadata artifacts
@@ -151,8 +156,17 @@ jobs:
           path: image-meta
           merge-multiple: true
 
-      - name: Checkout retail-store-gitops repository
-        if: steps.check_token.outputs.enabled == 'true'
+      - name: Checkout retail-store-gitops repository (via SSH Deploy Key)
+        if: steps.check_token.outputs.enabled == 'true' && steps.check_token.outputs.mode == 'ssh'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: retail-store-devsecops/retail-store-gitops
+          ssh-key: ${{ secrets.GITOPS_SSH_KEY }}
+          ref: main
+          path: gitops
+
+      - name: Checkout retail-store-gitops repository (via Token)
+        if: steps.check_token.outputs.enabled == 'true' && steps.check_token.outputs.mode == 'token'
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: retail-store-devsecops/retail-store-gitops
